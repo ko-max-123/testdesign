@@ -1,0 +1,65 @@
+name: Build MarkFlow static CSS
+on:
+  push:
+    branches: [markflow-static-css-build]
+    paths: ['.github/workflows/markflow-static-css-build.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile Tailwind v3 and Typography
+        run: |
+          npm install --prefix /tmp/markflow --no-audit --no-fund --save-exact tailwindcss@3.4.17 @tailwindcss/typography@0.5.16
+          cat >/tmp/markflow/tailwind.config.cjs <<'EOF'
+          module.exports = {
+            content: [process.cwd() + '/markdown_previewer.html'],
+            darkMode: 'class',
+            theme: {
+              extend: {
+                fontFamily: {
+                  sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+                  mono: ['"JetBrains Mono"', '"Noto Sans JP"', 'monospace'],
+                },
+              },
+            },
+            plugins: [require('@tailwindcss/typography')],
+          };
+          EOF
+          printf '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n' >/tmp/markflow/input.css
+          /tmp/markflow/node_modules/.bin/tailwindcss -c /tmp/markflow/tailwind.config.cjs -i /tmp/markflow/input.css -o /tmp/markflow/output.css --minify
+      - name: Embed static CSS and verify source
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('markdown_previewer.html')
+          html = p.read_text()
+          css = Path('/tmp/markflow/output.css').read_text()
+          assert '.prose' in css and '.hidden' in css and 'dark\\:' in css
+          assert '</style' not in css.lower()
+          pattern = r'  <!-- Tailwind CSS \(with Typography plugin for rich Markdown rendering\) -->\s*<script src="https://cdn.tailwindcss.com\?plugins=typography"></script>\s*<script>\s*tailwind\.config = .*?</script>'
+          html, n = re.subn(pattern, lambda _: '  <!-- Precompiled Tailwind CSS v3.4.17 + Typography v0.5.16 -->\n  <style id="markflow-static-css">\n' + css + '\n  </style>', html, count=1, flags=re.S)
+          assert n == 1
+          old = '  <script src="https://cdn.tailwindcss.com?plugins=typography"><\\/script>'
+          assert html.count(old) == 1
+          html = html.replace(old, '  <style>${document.getElementById(\'markflow-static-css\').textContent}</style>')
+          assert 'cdn.tailwindcss.com' not in html and 'tailwind.config' not in html
+          p.write_text(html)
+          scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
+          assert len(scripts) == 1
+          Path('/tmp/markflow/check.js').write_text(scripts[0])
+          PY
+          node --check /tmp/markflow/check.js
+      - name: Commit generated HTML on build branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add markdown_previewer.html
+          git commit -m "Precompile MarkFlow Tailwind CSS and remove browser CDN"
+          git push
