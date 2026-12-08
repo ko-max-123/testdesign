@@ -1,0 +1,309 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>管理画面自動化 - 操作マニュアル</title><style>body{font:16px/1.8 "Meiryo",sans-serif;color:#223247;background:#f2f5f8;margin:0}main{max-width:1050px;margin:24px auto;background:white;padding:32px 45px}h1{font-size:28px;border-bottom:3px solid #345d80;padding-bottom:15px}h2{font-size:22px;color:#23496c;border-bottom:1px solid #c5d3e0;margin-top:35px}h3{font-size:18px}table{border-collapse:collapse;width:100%;font-size:14px;margin:16px 0}th{background:#264968;color:white;text-align:left}td,th{padding:9px;border:1px solid #cbd5df}tr:nth-child(even){background:#f2f6fa}code{background:#e9eff6;padding:2px 4px;overflow-wrap:anywhere}li{margin:6px 0}a{color:#245f94}@media(max-width:700px){main{padding:15px;margin:0}table{font-size:12px}}@media print{body{background:white}main{margin:0;padding:0}h2{break-after:avoid}}</style></head><body><main><p style="font-size:13px;color:#526a80">操作マニュアル | v1.1 | Windows PowerShell 5.1</p><h1>管理画面 テスト準備自動化 v1.1</h1>
+<h2>すぐ使う（業務画面での手順）</h2>
+<ol>
+<li>ZIPを全展開する。許可された業務フォルダに保存する。<code>Start.cmd</code> を実行する。起動できない場合は下記「起動エラー」を参照。</li>
+<li>ChromeまたはEdge IEモードで、許可されたテスト環境の管理画面にログインする。対象以外のブラウザタブ・ウィンドウはできるだけ閉じ、対象の画面を表示する。</li>
+<li>ツール上部の「一覧更新」→対象を選び「対象選択」。一覧にない場合は「3秒後に前面ブラウザを選択」を押し、3秒以内に対象ブラウザを前面にする。</li>
+<li>「1. 要素取得」→「全要素取得」。入力欄・ボタンの行を選び「選択要素→シナリオ追加」。全体取得で見つからなければ「3秒後にマウス位置を取得」を押し、マウスを対象項目に合わせる（クリック不要）。最下層要素と親要素が表示される。実画面の必要な各項目について繰り返す。</li>
+<li>「2. シナリオ」で実行順と action、value を設定する。「現在タイトルを設定」で対象タイトルを登録する。画面遷移でタイトルが変わる場合はテスト環境の対象タイトルに限定した正規表現（例：<code>^(会員検索|会員詳細) - .*</code>）を設定する。タイトルは毎手順確認するが、URLや環境の同一性を保証しない。実行前に必ずURLも目視確認する。</li>
+<li>連続入力する場合は、Excelでデータを作成して「CSV UTF-8（コンマ区切り）」で保存する。1行目が列名、2行目以降がデータ。valueに <code>${memberId}</code> のように列名を設定する。CSV未指定の場合は固定値で1回実行する。</li>
+<li>登録後には必ず ASSERT または CONTAINS を置き、登録結果や対象IDを検証する。次行に移る前に、検索画面へ戻るなど次行の開始状態を作る手順もシナリオに含める。</li>
+<li>「JSON保存」でシナリオを保存。「定義チェック」で列や型の構文を確認する（実際の要素一致までは確認しない）。</li>
+<li>「3. 実行」→CSVと保存先を設定。許可済みテスト環境の確認にチェック。必要なら画像保存にチェック。初回は「1件実行」で結果を確認してから、開始行を2にして残りを一括実行する。既に1件登録された場合は1行目から再実行しない。</li>
+<li>実行時、ツールは最小化する。対象ブラウザが前面に来ない場合は5秒以内に対象を前面にする。実行中はマウスやキーボードを操作しない。停止はEscを長押し（またはツールの停止ボタン）。停止時に既に送信済みの操作は取り消されない。</li>
+</ol>
+<h2>シナリオ設定例</h2>
+<table>
+<thead>
+<tr>
+  <th>action</th>
+  <th>name</th>
+  <th>id</th>
+  <th>type</th>
+  <th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>WAIT</td>
+  <td>会員ID</td>
+  <td></td>
+  <td>Edit</td>
+  <td></td>
+</tr>
+<tr>
+  <td>INPUT</td>
+  <td>会員ID</td>
+  <td></td>
+  <td>Edit</td>
+  <td><code>${memberId}</code></td>
+</tr>
+<tr>
+  <td>CLICK</td>
+  <td>検索</td>
+  <td></td>
+  <td>Button</td>
+  <td></td>
+</tr>
+<tr>
+  <td>WAIT</td>
+  <td>会員名</td>
+  <td></td>
+  <td>Edit</td>
+  <td></td>
+</tr>
+<tr>
+  <td>INPUT</td>
+  <td>会員名</td>
+  <td></td>
+  <td>Edit</td>
+  <td><code>${memberName}</code></td>
+</tr>
+<tr>
+  <td>CLICK</td>
+  <td>更新</td>
+  <td></td>
+  <td>Button</td>
+  <td></td>
+</tr>
+<tr>
+  <td>CONTAINS</td>
+  <td>更新結果</td>
+  <td></td>
+  <td>Text</td>
+  <td>更新完了</td>
+</tr>
+<tr>
+  <td>CLICK</td>
+  <td>戻る</td>
+  <td></td>
+  <td>Button</td>
+  <td></td>
+</tr>
+</tbody>
+</table>
+<p>上記は例。Nameやtypeは実際に取得されたUI Automationの値を使う。HTMLのidとAutomationIdは一致するとは限らない。値が動的な要素は、変化しないAutomationIdなどで特定する。</p>
+<h2>操作一覧</h2>
+<table>
+<thead>
+<tr>
+  <th>action</th>
+  <th>value欄</th>
+  <th>説明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>WAIT</td>
+  <td>空欄</td>
+  <td>対象が表示されるまで待つ</td>
+</tr>
+<tr>
+  <td>INPUT</td>
+  <td>固定値 / <code>${列名}</code></td>
+  <td>ValuePatternで入力して可能な範囲で値を確認。入力イベントに依存する画面ではPASTEを試す</td>
+</tr>
+<tr>
+  <td>PASTE</td>
+  <td>固定値 / <code>${列名}</code></td>
+  <td>フォーカス確認後に全選択・貼付。クリップボードを上書きし消去する（元の内容は復元しない）</td>
+</tr>
+<tr>
+  <td>CLICK</td>
+  <td>空欄</td>
+  <td>InvokePatternまたは要素のクリック可能位置。自動再押下なし</td>
+</tr>
+<tr>
+  <td>SELECT</td>
+  <td>選択肢の表示文字</td>
+  <td>ComboBox内の選択肢を一意に特定して選択、値確認。選択肢が取得できない場合はFOCUSとKEYを明示的に使う</td>
+</tr>
+<tr>
+  <td>CHECK</td>
+  <td>true / false</td>
+  <td>TogglePatternでチェック状態を設定・確認</td>
+</tr>
+<tr>
+  <td>FOCUS</td>
+  <td>空欄</td>
+  <td>指定要素へフォーカス</td>
+</tr>
+<tr>
+  <td>ASSERT</td>
+  <td>期待値</td>
+  <td>表示値の完全一致確認（前後空白は無視）</td>
+</tr>
+<tr>
+  <td>CONTAINS</td>
+  <td>期待文字列</td>
+  <td>部分一致確認</td>
+</tr>
+<tr>
+  <td>READ</td>
+  <td>変数名（例：generatedId）</td>
+  <td>値を取得し同一CSV行内の後続手順で<code>${generatedId}</code>として参照。ログへの値の出力なし</td>
+</tr>
+<tr>
+  <td>KEY</td>
+  <td><code>{TAB}</code> / <code>{ENTER}</code> / <code>{DOWN}</code> 等</td>
+  <td>フォーカス先へのキー送信。許可キー：TAB、ENTER、ESC、UP、DOWN、LEFT、RIGHT、HOME、END、SPACE、BACKSPACE、DELETE、F1〜F12、<code>+{TAB}</code>、<code>^a</code>、<code>^f</code>、<code>%{LEFT}</code></td>
+</tr>
+<tr>
+  <td>POINT</td>
+  <td><code>300,180</code></td>
+  <td>ブラウザウィンドウ左上からの相対座標。実行時の解像度・拡大率・ウィンドウサイズを固定。最終手段</td>
+</tr>
+<tr>
+  <td>SLEEP</td>
+  <td><code>1000</code></td>
+  <td>ミリ秒単位の待機（0〜120000）</td>
+</tr>
+<tr>
+  <td>CAPTURE</td>
+  <td>空欄</td>
+  <td>現在の前面ブラウザ範囲をPNGに保存</td>
+</tr>
+</tbody>
+</table>
+<p><code>name</code>, <code>id</code>, <code>type</code>, <code>class</code>, <code>parent</code> は指定された条件をすべて満たす要素を探す。parentは直近のRawView親のName。識別子のない要素はname/type等を組み合わせる。空欄は条件にしない。indexは一致候補の1始まりの番号で、通常は空欄とする（複数一致時は停止）。順序が安定している場合にのみindexを使用。timeoutは1〜600秒（空欄60秒）、要素検索や結果待ちに使用する。UI Automation側の呼出しが固まる場合、厳密な上限にはならない。</p>
+<h3>よくある設定</h3>
+<ul>
+<li>JSP再読み込み：CLICK → WAIT（遷移先に固有の要素）→ INPUT。固定秒待機だけにしない。</li>
+<li>入力欄の内容が変わっても保存時に反映されない：INPUTをPASTEに変更し、必要ならKEY <code>{TAB}</code>でフォーカスを外す。</li>
+<li>SELECTで選択肢が取得できない：FOCUS → KEY <code>{HOME}</code> → KEY <code>{DOWN}</code>（必要回数）→ KEY <code>{ENTER}</code> → ASSERTで選択値を確認。項目順が固定の場合のみ。</li>
+<li>複数の同名ボタン：AutomationId、Class、Parentを追加。indexは最後の手段。</li>
+<li>画面をまたぐ処理：同一タブの遷移に加え、新規小窓の切替・復帰を定義可能。別タブ・別プロセスの認証ダイアログは保証対象外。</li>
+</ul>
+<h2>v1.1追加：小窓操作と動的待機</h2>
+<p>小窓を手動で開き、ツールの「一覧更新」または「3秒後に前面ブラウザを選択」で小窓を選び、要素を取得してシナリオへ追加する。定義が終わったら小窓を手動で閉じ、必ず元の管理画面を対象に選び直してから実行する。親画面の許可タイトルと小窓のタイトル条件は別に指定する。小窓のタイトルは一覧の表示を参考にする。</p>
+<table>
+<thead>
+<tr>
+  <th>action</th>
+  <th>name/type</th>
+  <th>value</th>
+  <th style="text-align:right">timeout（秒）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>CLICK</td>
+  <td>検索ボタン / Button</td>
+  <td>空欄</td>
+  <td style="text-align:right">60</td>
+</tr>
+<tr>
+  <td>WAIT_WINDOW</td>
+  <td>空欄</td>
+  <td>会員検索小窓（タイトル正規表現）</td>
+  <td style="text-align:right">60</td>
+</tr>
+<tr>
+  <td>SWITCH_WINDOW</td>
+  <td>空欄</td>
+  <td>会員検索小窓（同じ正規表現）</td>
+  <td style="text-align:right">60</td>
+</tr>
+<tr>
+  <td>INPUT</td>
+  <td>会員ID / Edit</td>
+  <td><code>${memberId}</code></td>
+  <td style="text-align:right">60</td>
+</tr>
+<tr>
+  <td>CLICK</td>
+  <td>検索実行 / Button</td>
+  <td>空欄</td>
+  <td style="text-align:right">60</td>
+</tr>
+<tr>
+  <td>WAIT_GONE</td>
+  <td>読み込み中 / 実際のtype</td>
+  <td>空欄</td>
+  <td style="text-align:right">120</td>
+</tr>
+<tr>
+  <td>WAIT_READY</td>
+  <td>検索結果の選択ボタン / Button</td>
+  <td>空欄</td>
+  <td style="text-align:right">120</td>
+</tr>
+<tr>
+  <td>CLICK</td>
+  <td>検索結果の選択ボタン / Button</td>
+  <td>空欄</td>
+  <td style="text-align:right">60</td>
+</tr>
+<tr>
+  <td>WAIT_WINDOW_CLOSE</td>
+  <td>空欄</td>
+  <td>空欄</td>
+  <td style="text-align:right">60</td>
+</tr>
+<tr>
+  <td>RETURN_WINDOW</td>
+  <td>空欄</td>
+  <td>空欄</td>
+  <td style="text-align:right">60</td>
+</tr>
+<tr>
+  <td>ASSERT</td>
+  <td>選択会員ID / Edit</td>
+  <td><code>${memberId}</code></td>
+  <td style="text-align:right">60</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>WAIT_WINDOW：直前のCLICK/KEY/POINT前に存在しなかった表示ウィンドウから、タイトル一致・対象ブラウザ関連・前面の候補を一意に検知。操作対象はまだ変更しない。</li>
+<li>SWITCH_WINDOW：検知した小窓へ切替。WAIT_WINDOWを省略してCLICK直後に指定することも可能。開く操作と切替の間にSLEEP等を挟まない。小窓内の小窓も同じ流れで設定できる。</li>
+<li>WAIT_WINDOW_CLOSE：現在の小窓が実際に閉じるまで待つ。閉じる操作は先にCLICK等で定義する。RETURN_WINDOW：閉じた小窓から元の前面ウィンドウに復帰する。WAIT_WINDOW_CLOSEの省略も可能。</li>
+<li>WAIT_READY：指定した要素が表示され、操作可能で、識別子・値（パスワード以外）・位置が約0.6秒安定するまで待つ。画面全体やネットワーク完了の保証ではない。</li>
+<li>WAIT_GONE：表示されている一致要素が約0.6秒存在しないことを確認。indexは空欄。ローディング表示が遅れて現れる場合、先に通過することがあるため、必ず後続のWAIT_READYやASSERTで結果も確認する。</li>
+<li>ASSERT/CONTAINS：期待値に達するまで再取得する。一時的な要素消失・UIA例外は待機時間内で再検索。登録のCLICK自体は再試行しない。タイムアウト時には種別・候補件数等をrun.logに記録。</li>
+<li>小窓の候補が複数、既存ウィンドウ再利用、別タブで開く、親画面が前面に戻らない場合は自動切替・復帰できないことがある。意図しない候補には操作しないよう、タイトルを具体的に限定し他のウィンドウを操作しない。同一画面のモーダルは通常のWAIT/CLICKで操作できる場合がある。alert/confirmはUIAからボタンを取得できる場合に限り、同一画面の操作または別小窓として定義する。OS認証ダイアログ・ポリシーで制限された画面は対象外。</li>
+<li>小窓を開く／閉じるCLICKは物理クリック可能位置を使用し、取得できなければ停止する。操作直後に前面が変わると画像を保存できない場合があるため、切替・復帰時にも画像を保存する（画像保存ONの場合）。</li>
+<li>timeoutは手順ごとの最大待機の目安。UIA/Windows側の同期呼出しが固まる場合は厳密な上限・即時停止を保証しない。既存のv1.0 JSONの明示的な10秒等の設定はそのまま維持されるため、必要に応じて60〜120秒へ変更する。</li>
+</ul>
+<p>練習用：<code>samples/popup_demo.html</code> をChromeで開き、「小窓サンプル」→「サンプルCSV」を選択して1件実行。検索結果は15秒後に表示される。ローカルHTMLの小窓表示やUIAの名前は環境依存のため、必要ならブラウザの要素取得結果に合わせて調整する。業務環境に依存する試験は未実施。</p>
+<h2>結果と停止</h2>
+<p><code>results/run_日時/</code> に <code>run.log</code> と <code>results.csv</code>（データ行処理開始後）が出力される。画像を有効にすると各入力・クリック等の前後画像、エラー時画像が保存される。</p>
+<table>
+<thead>
+<tr>
+  <th>status</th>
+  <th>意味</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SUCCESS</td>
+  <td>定義した全手順が完了。業務上の成功はASSERT等の定義に依存</td>
+</tr>
+<tr>
+  <td>FAILED</td>
+  <td>変更操作開始前にエラー</td>
+</tr>
+<tr>
+  <td>REVIEW_REQUIRED</td>
+  <td>入力・クリック等の変更操作開始後にエラー。実際の登録有無が不明な場合がある</td>
+</tr>
+</tbody>
+</table>
+<p>エラーが起きると全件処理を止める。失敗行の状態を画面で確認して、未登録の場合のみ再実行する。登録済みなら開始行を次行に変更。途中の画面から自動的に再開する機能はない。各行はシナリオ先頭から実行する。</p>
+<h2>付属サンプル（任意）</h2>
+<p><code>samples/demo.html</code> をChromeで開く。通信なしの練習画面。対象選択→シナリオタブの「サンプル読込」→実行タブの「サンプルCSV」→確認チェック→実行。サンプルは3件登録する。ブラウザによってUIAのNameやtypeが異なる場合は要素取得結果に置き換える。登録結果はページ内のみ保持、再読み込みで消える。</p>
+<h2>起動エラー・制約</h2>
+<ul>
+<li>Windows PowerShell 5.1（STA）、.NET Framework、Windows Forms、UI Automation、Windows標準user32.dllが必要。追加インストールなし。Windows PowerShellによるC#のインメモリ型定義（Add-Type）がポリシーで制限されると起動不可。制限を回避しない。</li>
+<li>Start.cmdが実行不可なら、許可されたPowerShell上で <code>powershell.exe -NoProfile -STA -File &quot;C:\許可されたフォルダ\ManagementAutomation.ps1&quot;</code> を実行する。実行ポリシーの無効化・解除は行わない。</li>
+<li>IEモードの画面要素はアクセシビリティ公開状況に依存する。要素が出ない場合はPOINT等の限定的手動定義以外では操作できない場合がある。Chromeは補助用 <code>tools/ChromeInspector.js</code> をF12 ConsoleまたはSnippetsで実行できる。読取専用。DOMのid等はUIAに直接渡せない。</li>
+<li>Windowsの権限差、VDI/リモートセッション、DPI設定、画面ロック、キャプチャ制限、ブラウザ企業ポリシーによって動作しないことがある。UIAによる入力・クリックは物理操作と同じイベントを発生させるとは限らない。</li>
+<li>画像には機密情報が含まれ得る。初期状態では自動画像保存OFF。CSV・JSON・取得結果・ログ・画像は承認された場所でのみ管理。パスワードや個人情報の記録は避ける。タイトル条件は安全の補助であり、本番環境の技術的な遮断は未実装。</li>
+<li>CDP、WebDriver、拡張機能、IEChooserは使用しない。条件分岐IF、行内LOOP、URL直接操作、HTMLレポート集計は未実装。CSV行単位の繰返しは実装。</li>
+<li>Excel VBAは任意。<code>tools/ExcelLauncher.bas</code> を同じフォルダに保存したxlsmへインポートし、マクロ <code>OpenManagementAutomation</code> を実行するとツールを起動できる。VBAは起動のみ。シナリオ編集・実行GUIはPowerShellに統合。</li>
+<li>本配布物はWindows実機での起動・動作検証が未実施。提供元の作成環境はLinux。実運用前に最初の1件のみ結果確認すること。</li>
+</ul>
+<h2>不具合報告に必要な情報</h2>
+<p>対象ブラウザ（Chrome/IEモード）、失敗手順番号・action、エラーメッセージ、<code>run.log</code>の該当部分、対象要素のName/AutomationId/ControlType/Patterns（必要に応じて匿名化）。起動エラーの場合はコンソールのエラーを共有する。個人情報、認証情報、内部URL、顧客情報は除去する。</p>
+</main></body></html>
